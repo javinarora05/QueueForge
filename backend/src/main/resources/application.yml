@@ -1,0 +1,56 @@
+﻿spring:
+  application:
+    name: queueforge-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/queueforge}
+    username: ${SPRING_DATASOURCE_USERNAME:queueforge}
+    password: ${SPRING_DATASOURCE_PASSWORD:queueforge}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      timeout: ${SPRING_DATA_REDIS_TIMEOUT:2s}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+queueforge:
+  queue:
+    stream-key: ${QUEUEFORGE_QUEUE_STREAM_KEY:queueforge:jobs}
+    consumer-group: ${QUEUEFORGE_QUEUE_CONSUMER_GROUP:queueforge-workers}
+  outbox:
+    poll-delay-ms: ${QUEUEFORGE_OUTBOX_POLL_DELAY_MS:1000}
+  worker:
+    concurrency: ${QUEUEFORGE_WORKER_CONCURRENCY:3}
+    claim-idle-time: ${QUEUEFORGE_WORKER_CLAIM_IDLE_TIME:30s}
+    start-retry-ms: ${QUEUEFORGE_WORKER_START_RETRY_MS:2000}
+    recovery-interval-ms: ${QUEUEFORGE_WORKER_RECOVERY_INTERVAL_MS:10000}
+    recovery-initial-delay-ms: ${QUEUEFORGE_WORKER_RECOVERY_INITIAL_DELAY_MS:10000}
+  retry:
+    max-attempts: ${QUEUEFORGE_RETRY_MAX_ATTEMPTS:5}
+    initial-delay: ${QUEUEFORGE_RETRY_INITIAL_DELAY:2s}
+    backoff-multiplier: ${QUEUEFORGE_RETRY_BACKOFF_MULTIPLIER:2.0}
+    max-delay: ${QUEUEFORGE_RETRY_MAX_DELAY:5m}
+    jitter-enabled: ${QUEUEFORGE_RETRY_JITTER_ENABLED:true}
+    jitter-ratio: ${QUEUEFORGE_RETRY_JITTER_RATIO:0.20}
+    scheduler-interval-ms: ${QUEUEFORGE_RETRY_SCHEDULER_INTERVAL_MS:1000}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
