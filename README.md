@@ -4,6 +4,12 @@
 
 QueueForge is a production-minded asynchronous job queue and webhook delivery engine. It accepts work through an authenticated REST API, durably records each request in PostgreSQL, publishes work through a transactional outbox to Redis Streams, and processes it with concurrent workers. Failed work is retried with persistent exponential backoff and eventually isolated in a tenant-scoped dead-letter queue.
 
+## Live deployment (Render)
+
+- **Frontend:** https://queueforge-frontend-mjts.onrender.com
+- **Backend API:** https://queueforge-backend-fc7t.onrender.com
+- **Health:** https://queueforge-backend-fc7t.onrender.com/actuator/health
+
 The project demonstrates durable acceptance, at-least-once delivery, duplicate-message safety, worker recovery, idempotent APIs, tenant isolation, secure webhooks, rate limiting, and operational visibility.
 
 ## Product value
