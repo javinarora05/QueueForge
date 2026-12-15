@@ -1,8 +1,10 @@
-﻿package com.queueforge.api.worker;
+package com.queueforge.api.worker;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+import com.queueforge.api.metrics.RelayMetrics;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -24,13 +26,20 @@ public class WorkerHealthService {
     private final Counter failedCounter;
     private final Counter recoveredCounter;
     private final Timer processingTimer;
+    private final RelayMetrics relayMetrics;
 
     public WorkerHealthService(MeterRegistry meterRegistry) {
+        this(meterRegistry, null);
+    }
+
+    @Autowired
+    public WorkerHealthService(MeterRegistry meterRegistry, RelayMetrics relayMetrics) {
         this.consumedCounter = Counter.builder("queueforge.jobs.consumed").description("Redis stream job messages consumed").register(meterRegistry);
         this.completedCounter = Counter.builder("queueforge.jobs.completed").description("Jobs completed successfully").register(meterRegistry);
         this.failedCounter = Counter.builder("queueforge.jobs.failed").description("Jobs failed permanently for this milestone").register(meterRegistry);
         this.recoveredCounter = Counter.builder("queueforge.jobs.recovered").description("Pending messages reclaimed").register(meterRegistry);
         this.processingTimer = Timer.builder("queueforge.jobs.processing.duration").description("Job processing duration").publishPercentiles(0.5, 0.95).register(meterRegistry);
+        this.relayMetrics = relayMetrics;
     }
 
     public void register(String workerId) {
@@ -55,6 +64,7 @@ public class WorkerHealthService {
         if (state != null) {
             state.inFlight.incrementAndGet();
             state.lastActivity = Instant.now();
+            if (relayMetrics != null) relayMetrics.processingStarted();
         }
     }
 
@@ -81,6 +91,7 @@ public class WorkerHealthService {
 
     public void stopProcessingTimer(Timer.Sample sample) {
         sample.stop(processingTimer);
+        if (relayMetrics != null) sample.stop(relayMetrics.jobExecutionDuration());
     }
 
     public int activeWorkerCount() {
@@ -100,6 +111,7 @@ public class WorkerHealthService {
         if (state != null) {
             state.inFlight.updateAndGet(value -> Math.max(0, value - 1));
             state.lastActivity = Instant.now();
+            if (relayMetrics != null) relayMetrics.processingFinished();
         }
     }
 

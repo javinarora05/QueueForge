@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.queue;
+package com.queueforge.api.queue;
 
 import org.springframework.context.annotation.Configuration;
 

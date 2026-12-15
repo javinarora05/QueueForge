@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.retry;
+package com.queueforge.api.retry;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;

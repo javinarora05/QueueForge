@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.retry;
+package com.queueforge.api.retry;
 
 public class RetryableJobException extends RuntimeException {
     public RetryableJobException(String message) {

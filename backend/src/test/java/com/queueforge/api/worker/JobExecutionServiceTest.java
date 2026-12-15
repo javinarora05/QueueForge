@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.worker;
+package com.queueforge.api.worker;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.queueforge.api.handler.JobHandler;
@@ -28,7 +28,7 @@ class JobExecutionServiceTest {
     private final JobExecutionService service = new JobExecutionService(jobService, registry, health, meterRegistry, retryService);
 
     @Test
-    void claimsExecutesAndCompletesJob() {
+    void claimsExecutesAndCompletesJob() throws Exception {
         UUID jobId = UUID.randomUUID();
         Job job = new Job(jobId, "SEND_EMAIL", new ObjectMapper().createObjectNode().put("to", "test@example.com"),
                 0, 3, Instant.now());
@@ -41,6 +41,7 @@ class JobExecutionServiceTest {
         JobExecutionService.ExecutionResult result = service.execute(jobId, "worker-a");
 
         assertThat(result).isEqualTo(JobExecutionService.ExecutionResult.DURABLY_FINISHED);
+        verify(jobService).claim(jobId, "worker-a");
         verify(handler).execute(job);
         verify(jobService).complete(any(JobService.ClaimedJob.class));
         verifyNoMoreInteractions(jobService);
@@ -72,6 +73,7 @@ class JobExecutionServiceTest {
         JobExecutionService.ExecutionResult result = service.execute(jobId, "worker-c");
 
         assertThat(result).isEqualTo(JobExecutionService.ExecutionResult.DURABLY_FINISHED);
+        verify(jobService).claim(jobId, "worker-c");
         verify(retryService).handleFailure(any(JobService.ClaimedJob.class), any(PermanentJobException.class));
         verifyNoMoreInteractions(jobService);
     }

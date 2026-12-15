@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.queue;
+package com.queueforge.api.queue;
 
 import com.queueforge.api.worker.WorkerHealthService;
 import org.springframework.beans.factory.annotation.Value;

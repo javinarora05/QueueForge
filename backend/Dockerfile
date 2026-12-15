@@ -7,6 +7,12 @@ RUN mvn -B -DskipTests package
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-COPY --from=build /workspace/target/queueforge-backend-0.1.0-SNAPSHOT.jar app.jar
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+RUN groupadd --system queueforge && useradd --system --gid queueforge --home-dir /app queueforge
+COPY --from=build --chown=queueforge:queueforge /workspace/target/queueforge-backend-0.1.0-SNAPSHOT.jar app.jar
+USER queueforge
 EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=5 CMD curl --fail http://localhost:8080/actuator/health/liveness || exit 1
 ENTRYPOINT ["java", "-jar", "app.jar"]

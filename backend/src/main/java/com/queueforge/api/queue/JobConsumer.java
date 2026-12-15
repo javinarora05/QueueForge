@@ -1,8 +1,9 @@
-﻿package com.queueforge.api.queue;
+package com.queueforge.api.queue;
 
 import com.queueforge.api.worker.JobExecutionService;
 import com.queueforge.api.worker.WorkerHealthService;
 import com.queueforge.api.job.JobService;
+import com.queueforge.api.metrics.RelayMetrics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,6 +41,7 @@ public class JobConsumer implements org.springframework.context.SmartLifecycle {
     private final JobExecutionService executionService;
     private final WorkerHealthService healthService;
     private final JobService jobService;
+    private final RelayMetrics metrics;
     private final String streamKey;
     private final String consumerGroup;
     private final int concurrency;
@@ -54,6 +56,7 @@ public class JobConsumer implements org.springframework.context.SmartLifecycle {
                        JobExecutionService executionService,
                        WorkerHealthService healthService,
                        JobService jobService,
+                       RelayMetrics metrics,
                        @Value("${queueforge.queue.stream-key:queueforge:jobs}") String streamKey,
                        @Value("${queueforge.queue.consumer-group:queueforge-workers}") String consumerGroup,
                        @Value("${queueforge.worker.concurrency:3}") int concurrency,
@@ -63,6 +66,7 @@ public class JobConsumer implements org.springframework.context.SmartLifecycle {
         this.executionService = executionService;
         this.healthService = healthService;
         this.jobService = jobService;
+        this.metrics = metrics;
         this.streamKey = streamKey;
         this.consumerGroup = consumerGroup;
         this.concurrency = Math.max(1, Math.min(concurrency, 64));
@@ -132,6 +136,7 @@ public class JobConsumer implements org.springframework.context.SmartLifecycle {
                     }
                 } catch (RuntimeException exception) {
                     if (running.get()) {
+                        metrics.workerFailure();
                         log.warn("Worker read failed workerId={}; waiting before retry", workerId, exception);
                         stopSignal.await(2, TimeUnit.SECONDS);
                     }
@@ -167,6 +172,7 @@ public class JobConsumer implements org.springframework.context.SmartLifecycle {
                 log.warn("Leaving Redis message pending because outcome was not durable jobId={} workerId={}", jobIdValue, workerId);
             }
         } catch (RuntimeException exception) {
+            metrics.workerFailure();
             log.error("Unexpected worker error; leaving message pending jobId={} workerId={}", jobIdValue, workerId, exception);
         }
     }
@@ -182,7 +188,7 @@ public class JobConsumer implements org.springframework.context.SmartLifecycle {
             return;
         }
         try {
-            int requeued = jobService.requeueStaleJobs(claimIdleTime);
+            int requeued = jobService.requeueExpiredLeases();
             if (requeued > 0) {
                 log.warn("Requeued stale processing jobs count={}", requeued);
             }
@@ -201,12 +207,14 @@ public class JobConsumer implements org.springframework.context.SmartLifecycle {
             }
 
             String recoveryWorkerId = "recovery-" + instanceId;
-            List<MapRecord<String, String, String>> claimed = redisTemplate.opsForStream().claim(
-                    streamKey, Consumer.from(consumerGroup, recoveryWorkerId), claimIdleTime,
+            List<MapRecord<String, Object, Object>> claimed = redisTemplate.opsForStream().claim(
+                    streamKey, consumerGroup, recoveryWorkerId, claimIdleTime,
                     staleIds.toArray(new RecordId[0]));
-            for (MapRecord<String, String, String> record : claimed) {
+            for (MapRecord<String, Object, Object> record : claimed) {
                 healthService.markRecovered();
-                processRecord(record, recoveryWorkerId);
+                @SuppressWarnings("unchecked")
+                MapRecord<String, String, String> typedRecord = (MapRecord<String, String, String>) (MapRecord<?, ?, ?>) record;
+                processRecord(typedRecord, recoveryWorkerId);
             }
             log.info("Recovered pending Redis messages count={}", claimed.size());
         } catch (RuntimeException exception) {

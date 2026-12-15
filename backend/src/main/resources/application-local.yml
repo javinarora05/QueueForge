@@ -1,0 +1,13 @@
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    username: ${SPRING_DATASOURCE_USERNAME:queueforge}
+    password: ${SPRING_DATASOURCE_PASSWORD:queueforge}
+
+queueforge:
+  environment: local
+  webhook:
+    encryption-key: ${QUEUEFORGE_WEBHOOK_ENCRYPTION_KEY:local-development-webhook-key-change-before-sharing}
+

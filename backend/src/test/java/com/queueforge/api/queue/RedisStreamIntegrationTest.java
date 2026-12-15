@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.queue;
+package com.queueforge.api.queue;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -52,7 +52,7 @@ class RedisStreamIntegrationTest {
 
     @Test
     void consumerGroupDeliversAndAcknowledgesMessage() {
-        List<MapRecord<String, String, String>> records = template.opsForStream().read(
+        List<MapRecord<String, Object, Object>> records = template.opsForStream().read(
                 Consumer.from(GROUP, "consumer-1"),
                 StreamReadOptions.empty().count(1).block(Duration.ofSeconds(1)),
                 StreamOffset.create(STREAM, ReadOffset.lastConsumed()));

@@ -1,0 +1,8 @@
+spring:
+  config:
+    activate:
+      on-profile: production
+
+queueforge:
+  environment: production
+

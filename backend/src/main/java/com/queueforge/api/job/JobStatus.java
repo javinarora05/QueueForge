@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.job;
+package com.queueforge.api.job;
 
 public enum JobStatus {
     QUEUED,

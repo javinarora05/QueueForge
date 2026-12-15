@@ -1,10 +1,17 @@
 ﻿spring:
+  profiles:
+    default: local
   application:
     name: queueforge-backend
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/queueforge}
-    username: ${SPRING_DATASOURCE_USERNAME:queueforge}
-    password: ${SPRING_DATASOURCE_PASSWORD:queueforge}
+    username: ${SPRING_DATASOURCE_USERNAME:}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE:15}
+      minimum-idle: ${SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE:3}
+      connection-timeout: ${SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT:2000}
+      max-lifetime: ${SPRING_DATASOURCE_HIKARI_MAX_LIFETIME:1800000}
   jpa:
     open-in-view: false
     hibernate:
@@ -21,16 +28,51 @@
       timeout: ${SPRING_DATA_REDIS_TIMEOUT:2s}
 
 management:
+  metrics:
+    distribution:
+      percentiles-histogram:
+        relay.job.execution.duration: true
+        relay.webhook.delivery.duration: true
+        http.server.requests: true
+      slo:
+        relay.job.execution.duration: 100ms,500ms,1s,5s,30s
+        relay.webhook.delivery.duration: 100ms,500ms,1s,5s,10s
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       probes:
         enabled: true
+      show-details: never
+      group:
+        readiness:
+          include: readinessState,db,redis,worker
 
 queueforge:
+  environment: ${QUEUEFORGE_ENVIRONMENT:local}
+  bootstrap:
+    token: ${QUEUEFORGE_BOOTSTRAP_TOKEN:}
+  security:
+    swagger-public: ${QUEUEFORGE_SECURITY_SWAGGER_PUBLIC:true}
+    prometheus-public: ${QUEUEFORGE_SECURITY_PROMETHEUS_PUBLIC:false}
+    cors-allowed-origins: ${QUEUEFORGE_SECURITY_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  rate-limit:
+    requests-per-window: ${QUEUEFORGE_RATE_LIMIT_REQUESTS_PER_WINDOW:100}
+    window-seconds: ${QUEUEFORGE_RATE_LIMIT_WINDOW_SECONDS:60}
+    fail-open: ${QUEUEFORGE_RATE_LIMIT_FAIL_OPEN:false}
+  idempotency:
+    retention: ${QUEUEFORGE_IDEMPOTENCY_RETENTION:24h}
+    cleanup-interval-ms: ${QUEUEFORGE_IDEMPOTENCY_CLEANUP_INTERVAL_MS:3600000}
+  webhook:
+    encryption-key: ${QUEUEFORGE_WEBHOOK_ENCRYPTION_KEY:}
+    max-attempts: ${QUEUEFORGE_WEBHOOK_MAX_ATTEMPTS:5}
+    request-timeout: ${QUEUEFORGE_WEBHOOK_REQUEST_TIMEOUT:10s}
+    poll-delay-ms: ${QUEUEFORGE_WEBHOOK_POLL_DELAY_MS:500}
+    stale-after: ${QUEUEFORGE_WEBHOOK_STALE_AFTER:2m}
+    concurrency: ${QUEUEFORGE_WEBHOOK_CONCURRENCY:4}
+    batch-size: ${QUEUEFORGE_WEBHOOK_BATCH_SIZE:25}
   queue:
     stream-key: ${QUEUEFORGE_QUEUE_STREAM_KEY:queueforge:jobs}
     consumer-group: ${QUEUEFORGE_QUEUE_CONSUMER_GROUP:queueforge-workers}
@@ -50,7 +92,14 @@ queueforge:
     jitter-enabled: ${QUEUEFORGE_RETRY_JITTER_ENABLED:true}
     jitter-ratio: ${QUEUEFORGE_RETRY_JITTER_RATIO:0.20}
     scheduler-interval-ms: ${QUEUEFORGE_RETRY_SCHEDULER_INTERVAL_MS:1000}
+  observability:
+    environment: ${QUEUEFORGE_ENVIRONMENT:local}
+    metrics-refresh-ms: ${QUEUEFORGE_METRICS_REFRESH_MS:5000}
 
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+
+logging:
+  pattern:
+    console: '{"timestamp":"%d{yyyy-MM-dd''T''HH:mm:ss.SSSXXX}","level":"%level","service":"queueforge","traceId":"%X{traceId:-}","correlationId":"%X{correlationId:-}","logger":"%logger{36}","message":"%msg"}%n'

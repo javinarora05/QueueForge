@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.handler;
+package com.queueforge.api.handler;
 
 import org.springframework.stereotype.Component;
 

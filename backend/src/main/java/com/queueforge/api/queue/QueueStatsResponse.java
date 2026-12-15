@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.queue;
+package com.queueforge.api.queue;
 
 public record QueueStatsResponse(
         String stream,

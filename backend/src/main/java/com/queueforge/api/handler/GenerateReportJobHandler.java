@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.handler;
+package com.queueforge.api.handler;
 
 import com.queueforge.api.job.Job;
 import com.queueforge.api.retry.PermanentJobException;

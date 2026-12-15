@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.job;
+package com.queueforge.api.job;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -7,6 +7,7 @@ import java.util.UUID;
 
 public record JobResponse(
         UUID id,
+        UUID tenantId,
         String type,
         JsonNode payload,
         JobStatus status,
@@ -24,7 +25,7 @@ public record JobResponse(
         String workerId
 ) {
     public static JobResponse from(Job job) {
-        return new JobResponse(job.getId(), job.getType(), job.getPayload(), job.getStatus(), job.getPriority(),
+        return new JobResponse(job.getId(), job.getTenantId(), job.getType(), job.getPayload(), job.getStatus(), job.getPriority(),
                 job.getAttempts(), job.getExecutionAttempts(), job.getMaxAttempts(), job.getCreatedAt(), job.getUpdatedAt(), job.getScheduledAt(),
                 job.getStartedAt(), job.getCompletedAt(), job.getNextRetryAt(), job.getLastError(), job.getWorkerId());
     }

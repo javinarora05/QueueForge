@@ -1,4 +1,4 @@
-﻿package com.queueforge.api;
+package com.queueforge.api;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

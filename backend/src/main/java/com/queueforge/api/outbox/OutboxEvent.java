@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.outbox;
+package com.queueforge.api.outbox;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

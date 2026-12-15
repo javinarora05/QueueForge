@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.job;
+package com.queueforge.api.job;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

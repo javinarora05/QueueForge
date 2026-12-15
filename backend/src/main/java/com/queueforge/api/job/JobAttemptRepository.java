@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.job;
+package com.queueforge.api.job;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;

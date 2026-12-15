@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.job;
+package com.queueforge.api.job;
 
 import java.time.Instant;
 import java.util.UUID;

@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.worker;
+package com.queueforge.api.worker;
 
 import java.time.Instant;
 

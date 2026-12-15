@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.job;
+package com.queueforge.api.job;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.Column;
@@ -20,6 +20,9 @@ public class Job {
     @Id
     @Column(nullable = false, updatable = false)
     private UUID id;
+
+    @Column(name = "tenant_id", nullable = false, updatable = false)
+    private UUID tenantId;
 
     @Column(nullable = false, length = 100)
     private String type;
@@ -68,11 +71,18 @@ public class Job {
     @Column(name = "worker_id", length = 150)
     private String workerId;
 
+    @Column(name = "lease_token")
+    private UUID leaseToken;
+
+    @Column(name = "lease_expires_at")
+    private Instant leaseExpiresAt;
+
     protected Job() {
     }
 
-    public Job(UUID id, String type, JsonNode payload, int priority, int maxAttempts, Instant scheduledAt) {
+    public Job(UUID id, UUID tenantId, String type, JsonNode payload, int priority, int maxAttempts, Instant scheduledAt) {
         this.id = id;
+        this.tenantId = tenantId;
         this.type = type;
         this.payload = payload;
         this.status = JobStatus.QUEUED;
@@ -85,7 +95,12 @@ public class Job {
         this.updatedAt = this.createdAt;
     }
 
+    public Job(UUID id, String type, JsonNode payload, int priority, int maxAttempts, Instant scheduledAt) {
+        this(id, null, type, payload, priority, maxAttempts, scheduledAt);
+    }
+
     public UUID getId() { return id; }
+    public UUID getTenantId() { return tenantId; }
     public String getType() { return type; }
     public JsonNode getPayload() { return payload; }
     public JobStatus getStatus() { return status; }
@@ -101,4 +116,6 @@ public class Job {
     public Instant getNextRetryAt() { return nextRetryAt; }
     public String getLastError() { return lastError; }
     public String getWorkerId() { return workerId; }
+    public UUID getLeaseToken() { return leaseToken; }
+    public Instant getLeaseExpiresAt() { return leaseExpiresAt; }
 }

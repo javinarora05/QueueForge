@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.retry;
+package com.queueforge.api.retry;
 
 import org.junit.jupiter.api.Test;
 

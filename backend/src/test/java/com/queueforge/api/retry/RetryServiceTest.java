@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.retry;
+package com.queueforge.api.retry;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.queueforge.api.job.Job;
@@ -28,14 +28,15 @@ class RetryServiceTest {
         Job job = new Job(jobId, "SEND_EMAIL", new ObjectMapper().createObjectNode().put("to", "a@b.com"), 0, 3, Instant.now());
         JobAttempt attempt = new JobAttempt(UUID.randomUUID(), jobId, 1, "worker-1", Instant.now());
         when(attemptRepository.markFailed(any(), any(), anyLong(), any(), any(), eq(true))).thenReturn(1);
-        when(jobRepository.scheduleRetry(eq(jobId), eq("worker-1"), any(), any(), any())).thenReturn(1);
+        when(jobRepository.scheduleRetry(eq(jobId), eq("worker-1"), any(UUID.class), any(), any(), any())).thenReturn(1);
+        when(attemptRepository.markFailed(any(), any(), anyLong(), any(), any(), eq(true))).thenReturn(1);
 
         RetryService.FailureResult result = service.handleFailure(new JobService.ClaimedJob(job, attempt),
                 new RetryableJobException("temporary"));
 
         assertThat(result.dead()).isFalse();
         assertThat(result.nextRetryAt()).isNotNull();
-        verify(jobRepository, never()).markDead(any(), any(), any(), any());
+        verify(jobRepository, never()).markDead(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -44,12 +45,13 @@ class RetryServiceTest {
         Job job = new Job(jobId, "SEND_EMAIL", new ObjectMapper().createObjectNode().put("to", "a@b.com"), 0, 3, Instant.now());
         JobAttempt attempt = new JobAttempt(UUID.randomUUID(), jobId, 3, "worker-1", Instant.now());
         when(attemptRepository.markFailed(any(), any(), anyLong(), any(), any(), eq(true))).thenReturn(1);
-        when(jobRepository.markDead(eq(jobId), eq("worker-1"), any(), any())).thenReturn(1);
+        when(jobRepository.markDead(eq(jobId), eq("worker-1"), any(UUID.class), any(), any())).thenReturn(1);
+        when(attemptRepository.markFailed(any(), any(), anyLong(), any(), any(), eq(true))).thenReturn(1);
 
         RetryService.FailureResult result = service.handleFailure(new JobService.ClaimedJob(job, attempt),
                 new RetryableJobException("temporary"));
 
         assertThat(result.dead()).isTrue();
-        verify(jobRepository).markDead(eq(jobId), eq("worker-1"), any(), any());
+        verify(jobRepository).markDead(eq(jobId), eq("worker-1"), any(UUID.class), any(), any());
     }
 }

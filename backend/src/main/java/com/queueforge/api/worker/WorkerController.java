@@ -1,4 +1,4 @@
-﻿package com.queueforge.api.worker;
+package com.queueforge.api.worker;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

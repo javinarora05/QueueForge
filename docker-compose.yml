@@ -7,8 +7,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-queueforge}
       POSTGRES_USER: ${POSTGRES_USER:-queueforge}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-queueforge}
-    ports:
-      - "5432:5432"
     volumes:
       - queueforge-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -21,8 +19,6 @@ services:
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--appendonly", "yes"]
-    ports:
-      - "6379:6379"
     volumes:
       - queueforge-redis-data:/data
     healthcheck:
@@ -39,8 +35,19 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-queueforge}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-queueforge}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-queueforge}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
+      QUEUEFORGE_BOOTSTRAP_TOKEN: ${QUEUEFORGE_BOOTSTRAP_TOKEN:-}
+      QUEUEFORGE_RATE_LIMIT_REQUESTS_PER_WINDOW: ${QUEUEFORGE_RATE_LIMIT_REQUESTS_PER_WINDOW:-100}
+      QUEUEFORGE_RATE_LIMIT_WINDOW_SECONDS: ${QUEUEFORGE_RATE_LIMIT_WINDOW_SECONDS:-60}
+      QUEUEFORGE_RATE_LIMIT_FAIL_OPEN: ${QUEUEFORGE_RATE_LIMIT_FAIL_OPEN:-false}
+      QUEUEFORGE_SECURITY_CORS_ALLOWED_ORIGINS: ${QUEUEFORGE_SECURITY_CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      QUEUEFORGE_SECURITY_PROMETHEUS_PUBLIC: ${QUEUEFORGE_SECURITY_PROMETHEUS_PUBLIC:-false}
+      QUEUEFORGE_WEBHOOK_ENCRYPTION_KEY: ${QUEUEFORGE_WEBHOOK_ENCRYPTION_KEY:-change-me-in-production}
+      QUEUEFORGE_ENVIRONMENT: ${QUEUEFORGE_ENVIRONMENT:-local}
+      QUEUEFORGE_WEBHOOK_MAX_ATTEMPTS: ${QUEUEFORGE_WEBHOOK_MAX_ATTEMPTS:-5}
+      QUEUEFORGE_WEBHOOK_REQUEST_TIMEOUT: ${QUEUEFORGE_WEBHOOK_REQUEST_TIMEOUT:-10s}
     ports:
       - "8080:8080"
     depends_on:
@@ -48,8 +55,65 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/actuator/health/liveness"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      retries: 5
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - queueforge-prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    profiles: [monitoring]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-locally}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - queueforge-grafana-data:/var/lib/grafana
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
     restart: unless-stopped
 
 volumes:
   queueforge-postgres-data:
   queueforge-redis-data:
+  queueforge-prometheus-data:
+  queueforge-grafana-data:
