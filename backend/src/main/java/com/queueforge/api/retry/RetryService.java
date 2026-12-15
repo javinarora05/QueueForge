@@ -25,7 +25,6 @@ public class RetryService {
         this(jobRepository, attemptRepository, retryPolicy, null, null);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public RetryService(JobRepository jobRepository, JobAttemptRepository attemptRepository,
                         RetryPolicy retryPolicy, WebhookService webhookService) {
         this(jobRepository, attemptRepository, retryPolicy, webhookService, null);
